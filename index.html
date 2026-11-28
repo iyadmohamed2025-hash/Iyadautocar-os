@@ -192,12 +192,12 @@
       box-shadow: 0 0 14px var(--accent);
     }
 
-    .user-pill {
+    .pill {
       background: var(--bg-card-2);
       border: 1px solid var(--border);
       padding: 7px 14px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
     button, input, select {
@@ -472,6 +472,35 @@
       cursor: pointer;
     }
 
+    .car-sync-box {
+      background: var(--bg-dark);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .car-light-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .car-light-bar {
+      width: 90px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+      transition: background 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+    }
+
     .place-item {
       display: flex;
       justify-content: space-between;
@@ -532,7 +561,9 @@
     </div>
 
     <div class="row" style="flex:0 1 auto;">
-      <span class="user-pill" id="user-pill">المستخدم: ---</span>
+      <span class="pill" id="weather-pill">الطقس: 25°C مشمس</span>
+      <button type="button" class="btn-ghost" id="refresh-weather-btn">تحديث الطقس</button>
+      <span class="pill" id="user-pill">المستخدم: ---</span>
       <button type="button" class="btn-ghost" id="toggle-dua-btn">دعاء الركوب: مفعل</button>
       <button type="button" class="btn-ghost" id="reopen-theme-btn">تعديل الألوان</button>
     </div>
@@ -548,7 +579,7 @@
       </div>
 
       <div class="status-banner" id="engine-status">
-        العربية متوقفة حالياً. اضغط <strong>تدوير العربية</strong> لظهور "كله تمام" وتشغيل الدعاء ورسالة السلامة وفحص الأنظمة.
+        العربية متوقفة حالياً. اضغط <strong>تدوير العربية</strong> لظهور "كله تمام" وتشغيل الصوت والدعاء ورسالة السلامة وفحص الأنظمة.
       </div>
 
       <div class="status-banner" id="safety-banner" style="display:none; background:rgba(34,197,94,0.12);">
@@ -621,11 +652,20 @@
       </div>
     </section>
 
-    <!-- 3. البلوتوث والميديا -->
+    <!-- 3. Android Auto / Apple CarPlay / البلوتوث والميديا -->
     <section class="card">
       <div class="card-title">
-        <span>البلوتوث والميديا</span>
+        <span>Android Auto / CarPlay والميديا</span>
         <button type="button" class="btn-ghost" id="bt-toggle-btn">البلوتوث: مفصول</button>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn" id="mode-aa-btn">Android Auto</button>
+        <button type="button" class="btn-ghost" id="mode-cp-btn">Apple CarPlay</button>
+      </div>
+
+      <div class="status-banner" id="projection-status">
+        الوضع النشط: <strong>Android Auto</strong> — جاهز لعرض التطبيقات والاتصال بالموبايل.
       </div>
 
       <label class="small-note">اختر أغنية، قرآن، صوت، أو فيديو/فيلم من جهازك:</label>
@@ -636,7 +676,7 @@
       </div>
     </section>
 
-    <!-- 4. اللوكيشن (يفتح جوجل مابس -> ترجع للبرنامج يحسب البنزين -> تفتح جوجل مابس تاني للمكان) -->
+    <!-- 4. اللوكيشن وحسابات البنزين وصوت المكان -->
     <section class="card">
       <div class="card-title">
         <span>اللوكيشن والبنزين وصوت المكان</span>
@@ -678,10 +718,10 @@
       </div>
     </section>
 
-    <!-- 5. الإضاءة الجانبية -->
+    <!-- 5. الإضاءة الجانبية ومزامنة أضواء العربية -->
     <section class="card" style="grid-column: 1 / -1;">
       <div class="card-title">
-        <span>الإضاءة الجانبية (Side Ambient Glow)</span>
+        <span>الإضاءة الجانبية وأضواء العربية</span>
         <button type="button" class="btn" id="glow-power-btn">تشغيل الإضاءة الجانبية</button>
       </div>
 
@@ -708,17 +748,32 @@
           </select>
         </div>
       </div>
+
+      <div class="car-sync-box">
+        <div class="car-light-preview">
+          <div>
+            <strong>أضواء العربية الداخلية والأبواب</strong>
+            <div class="small-note" id="car-light-status">مرتبطة تلقائياً بنفس لون وإعدادات الشاشة</div>
+          </div>
+          <div class="car-light-bar" id="car-light-bar"></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn-ghost" id="sync-car-lights-btn">مزامنة أضواء العربية مع الشاشة: مفعل</button>
+          <span class="small-note" id="car-light-hex">لون الأضواء الحالية: #22c55e</span>
+        </div>
+      </div>
     </section>
 
   </main>
 
   <script>
-    const STORAGE_KEY = "luxury_car_os_v3";
+    const STORAGE_KEY = "luxury_car_os_v4";
 
     const state = {
       userName: "",
       accent: "#22c55e",
       duaEnabled: true,
+      projectionMode: "Android Auto",
       engineOn: false,
       reverseMode: false,
       cameraConnected: false,
@@ -726,7 +781,9 @@
       steeringAngle: 0,
       speed: 0,
       lastDestination: "",
+      weatherText: "25°C مشمس",
       glowOn: false,
+      syncCarLights: true,
       glowColorMode: "single",
       glowColor: "#22c55e",
       glowAnim: "steady",
@@ -738,7 +795,10 @@
         userName: state.userName,
         accent: state.accent,
         duaEnabled: state.duaEnabled,
+        projectionMode: state.projectionMode,
         lastDestination: state.lastDestination,
+        weatherText: state.weatherText,
+        syncCarLights: state.syncCarLights,
         glowColorMode: state.glowColorMode,
         glowColor: state.glowColor,
         glowAnim: state.glowAnim,
@@ -785,6 +845,40 @@
         osc.stop(ctx.currentTime + duration);
       } catch (_) {}
     }
+
+    // الطقس
+    const weatherPill = document.getElementById("weather-pill");
+    document.getElementById("refresh-weather-btn").onclick = () => {
+      weatherPill.textContent = "الطقس: جاري التحديث...";
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            try {
+              const { latitude, longitude } = pos.coords;
+              const res = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+              );
+              const data = await res.json();
+              const temp = data?.current_weather?.temperature;
+              const code = data?.current_weather?.weathercode;
+              const desc = code === 0 ? "صافي" : code <= 3 ? "غائم جزئياً" : "متقلب";
+              if (typeof temp === "number") {
+                state.weatherText = `${Math.round(temp)}°C ${desc}`;
+                weatherPill.textContent = `الطقس: ${state.weatherText}`;
+                saveState();
+                return;
+              }
+            } catch (_) {}
+            weatherPill.textContent = `الطقس: ${state.weatherText}`;
+          },
+          () => {
+            weatherPill.textContent = `الطقس: ${state.weatherText}`;
+          }
+        );
+      } else {
+        weatherPill.textContent = `الطقس: ${state.weatherText}`;
+      }
+    };
 
     // دائرة الألوان والألوان العشوائية
     const wheelCanvas = document.getElementById("color-wheel");
@@ -1004,7 +1098,28 @@
       playChime(240, 0.45);
     };
 
-    // البلوتوث والميديا
+    // Android Auto و Apple CarPlay والبلوتوث والميديا
+    const aaBtn = document.getElementById("mode-aa-btn");
+    const cpBtn = document.getElementById("mode-cp-btn");
+    const projStatus = document.getElementById("projection-status");
+
+    function setProjectionMode(mode) {
+      state.projectionMode = mode;
+      if (mode === "Android Auto") {
+        aaBtn.className = "btn";
+        cpBtn.className = "btn-ghost";
+        projStatus.innerHTML = "الوضع النشط: <strong>Android Auto</strong> — جاهز لعرض التطبيقات والاتصال بالموبايل.";
+      } else {
+        cpBtn.className = "btn";
+        aaBtn.className = "btn-ghost";
+        projStatus.innerHTML = "الوضع النشط: <strong>Apple CarPlay</strong> — جاهز لعرض واجهة أبل والاتصال بالموبايل.";
+      }
+      saveState();
+    }
+
+    aaBtn.onclick = () => setProjectionMode("Android Auto");
+    cpBtn.onclick = () => setProjectionMode("Apple CarPlay");
+
     const btBtn = document.getElementById("bt-toggle-btn");
     btBtn.onclick = () => {
       state.bluetoothConnected = !state.bluetoothConnected;
@@ -1044,7 +1159,7 @@
       }
     });
 
-    // اللوكيشن: يفتح جوجل مابس -> ترجع للبرنامج يحسب البنزين -> تفتح جوجل مابس تاني للمكان
+    // اللوكيشن
     const locationBtn = document.getElementById("location-btn");
     const pickedPlaceBadge = document.getElementById("picked-place-badge");
     const afterMapBox = document.getElementById("after-map-confirm-box");
@@ -1104,7 +1219,6 @@
       `;
     }
 
-    // أول ما تدوس على اللوكيشن: يفتح جوجل مابس ويجهز رجوعك للبرنامج لحساب البنزين
     locationBtn.onclick = () => {
       openGoogleMaps(state.lastDestination || "");
       afterMapBox.style.display = "block";
@@ -1125,7 +1239,6 @@
       }
     });
 
-    // زرار فتح جوجل مابس تاني عشان تعرف المكان
     reopenGmapsBtn.onclick = () => {
       openGoogleMaps(state.lastDestination || "");
     };
@@ -1194,8 +1307,25 @@
       renderPlaces();
     };
 
-    // الإضاءة الجانبية
+    // الإضاءة الجانبية ومزامنة أضواء العربية
     let randomGlowTimer = null;
+    const carLightBar = document.getElementById("car-light-bar");
+    const carLightHex = document.getElementById("car-light-hex");
+    const carLightStatus = document.getElementById("car-light-status");
+    const syncCarBtn = document.getElementById("sync-car-lights-btn");
+
+    function updateCarLightsMirror(color) {
+      if (!state.syncCarLights) {
+        carLightBar.style.opacity = "0.25";
+        carLightStatus.textContent = "مزامنة أضواء العربية متوقفة حالياً";
+        return;
+      }
+      carLightBar.style.opacity = state.glowOn ? "1" : "0.65";
+      carLightBar.style.background = color;
+      carLightBar.style.boxShadow = `0 0 16px ${color}`;
+      carLightHex.textContent = `لون الأضواء الحالية: ${color}`;
+      carLightStatus.textContent = `مطابقة للشاشة (${state.glowAnim === "steady" ? "ثابت" : state.glowAnim === "slow" ? "بطيء" : "سريع"})`;
+    }
 
     function applyGlowBarStyle(color) {
       const left = document.getElementById("side-glow-left");
@@ -1205,6 +1335,7 @@
       right.style.background = grad;
       left.style.boxShadow = `0 0 22px ${color}`;
       right.style.boxShadow = `0 0 22px ${color}`;
+      updateCarLightsMirror(color);
     }
 
     function updateSideGlow() {
@@ -1217,6 +1348,7 @@
       const glowBtn = document.getElementById("glow-power-btn");
       if (!state.glowOn) {
         glowBtn.textContent = "تشغيل الإضاءة الجانبية";
+        updateCarLightsMirror(state.glowColor);
         return;
       }
 
@@ -1233,6 +1365,13 @@
         applyGlowBarStyle(state.glowColor);
       }
     }
+
+    syncCarBtn.onclick = () => {
+      state.syncCarLights = !state.syncCarLights;
+      syncCarBtn.textContent = `مزامنة أضواء العربية مع الشاشة: ${state.syncCarLights ? "مفعل" : "مغلق"}`;
+      saveState();
+      updateCarLightsMirror(state.glowColor);
+    };
 
     document.getElementById("glow-power-btn").onclick = () => {
       state.glowOn = !state.glowOn;
@@ -1274,11 +1413,15 @@
         updateUserUI();
       }
 
+      weatherPill.textContent = `الطقس: ${state.weatherText}`;
+      setProjectionMode(state.projectionMode || "Android Auto");
       applyAccent(state.accent || "#22c55e");
       duaBtn.textContent = `دعاء الركوب: ${state.duaEnabled ? "مفعل" : "ملغي"}`;
+      syncCarBtn.textContent = `مزامنة أضواء العربية مع الشاشة: ${state.syncCarLights ? "مفعل" : "مغلق"}`;
       document.getElementById("glow-color-mode").value = state.glowColorMode;
       document.getElementById("glow-single-color").value = state.glowColor;
       document.getElementById("glow-anim-mode").value = state.glowAnim;
+      updateCarLightsMirror(state.glowColor);
       if (state.lastDestination) {
         calculateFuelAndTrip(state.lastDestination);
       }
