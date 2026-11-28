@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام القيادة الفاخر — Luxury Car OS</title>
+  <style>
+    :root {
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --bg-dark: #090d16;
+      --bg-card: #111827;
+      --bg-card-2: #182235;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.09);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg-dark) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* الإضاءة الجانبية */
+    #side-glow-left,
+    #side-glow-right {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.35s ease, background 0.3s ease, box-shadow 0.3s ease;
+    }
+    #side-glow-left { left: 0; }
+    #side-glow-right { right: 0; }
+
+    body.glow-active #side-glow-left,
+    body.glow-active #side-glow-right {
+      opacity: 1;
+    }
+
+    body.glow-slow #side-glow-left,
+    body.glow-slow #side-glow-right {
+      animation: pulseSlow 3.6s ease-in-out infinite;
+    }
+
+    body.glow-fast #side-glow-left,
+    body.glow-fast #side-glow-right {
+      animation: pulseFast 0.75s ease-in-out infinite;
+    }
+
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes pulseFast {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    /* شاشة البداية لأول مرة فقط */
+    #onboarding-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 18, 0.96);
+      backdrop-filter: blur(10px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #onboarding-modal.show {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box h2 {
+      font-size: 1.45rem;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    .modal-box p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    #color-wheel {
+      border-radius: 50%;
+      cursor: crosshair;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+      border: 3px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .random-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* الهيدر العلوي */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .pill {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+    }
+
+    button, input, select {
+      font-size: 0.92rem;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #06101c;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 9px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px 50px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.1rem;
+      font-weight: 700;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .diag-item {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .diag-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--accent);
+    }
+
+    .verdict-box {
+      padding: 12px;
+      border-radius: 14px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .verdict-ok {
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .verdict-bad {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .speed-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .speed-num {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .wheel-arrows {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 1.8rem;
+      user-select: none;
+    }
+
+    .wheel-arrows span {
+      display: inline-block;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .reverse-badge {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-weight: 700;
+      text-align: center;
+      display: none;
+    }
+
+    .reverse-badge.active {
+      display: block;
+    }
+
+    .proximity-alert {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    .proximity-alert.danger {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+      font-weight: 700;
+    }
+
+    .media-stage {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    video, audio {
+      width: 100%;
+      max-height: 220px;
+      border-radius: 12px;
+    }
+
+    .audio-only-badge {
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      text-align: center;
+      width: 100%;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .row > * {
+      flex: 1 1 120px;
+    }
+
+    .small-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .result-list {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 0.92rem;
+      line-height: 1.8;
+    }
+
+    .location-main-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #06101c;
+      border: none;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .maps-reopen-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg-dark);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .car-sync-box {
+      background: var(--bg-dark);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .car-light-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .car-light-bar {
+      width: 90px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+      transition: background 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+    }
+
+    .place-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- إضاءة جانبية -->
+  <div id="side-glow-left"></div>
+  <div id="side-glow-right"></div>
+
+  <!-- نافذة البداية لأول مرة فقط -->
+  <div id="onboarding-modal">
+    <div class="modal-box">
+      <h2>أهلاً بك في نظام عربيتك الذكي</h2>
+      <p>هذه الخطوة تظهر <strong>أول مرة فقط</strong> عند تسجيل الدخول: اكتب اسمك، واختر ألوانك من الدائرة أو من الاقتراحات العشوائية.</p>
+
+      <label style="display:block; margin-bottom:6px; font-weight:700;">اسمك:</label>
+      <input type="text" id="onboard-name" placeholder="اكتب اسمك هنا..." />
+
+      <div class="wheel-wrap">
+        <label style="font-weight:700;">حرّك المؤشر على دائرة الألوان لتصمم لونك بنفسك:</label>
+        <canvas id="color-wheel" width="180" height="180"></canvas>
+        <div class="small-note">اللون المختار حالياً: <strong id="wheel-hex-label">#22c55e</strong></div>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:0.9rem;">اقتراحات ألوان عشوائية لك:</strong>
+          <button type="button" class="btn-ghost" id="regen-swatches-btn" style="padding:5px 10px; font-size:0.8rem;">تغيير العشوائي</button>
+        </div>
+        <div class="random-swatches" id="random-swatches"></div>
+      </div>
+
+      <div style="margin-top:20px; display:flex; justify-content:flex-end;">
+        <button type="button" class="btn" id="save-onboarding-btn">حفظ وبدء النظام</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الهيدر -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge"></div>
+      <div>
+        <div style="font-weight:800; font-size:1.05rem;">LUXURY CAR OS</div>
+        <div class="small-note" id="welcome-sub">جاهز للتشغيل</div>
+      </div>
+    </div>
+
+    <div class="row" style="flex:0 1 auto;">
+      <span class="pill" id="weather-pill">الطقس: 25°C مشمس</span>
+      <button type="button" class="btn-ghost" id="refresh-weather-btn">تحديث الطقس</button>
+      <span class="pill" id="user-pill">المستخدم: ---</span>
+      <button type="button" class="btn-ghost" id="toggle-dua-btn">دعاء الركوب: مفعل</button>
+      <button type="button" class="btn-ghost" id="reopen-theme-btn">تعديل الألوان</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. التشغيل والسلامة وفحص العربية -->
+    <section class="card">
+      <div class="card-title">
+        <span>التشغيل وفحص العربية</span>
+        <button type="button" class="btn" id="start-engine-btn">تدوير العربية (Start)</button>
+      </div>
+
+      <div class="status-banner" id="engine-status">
+        العربية متوقفة حالياً. اضغط <strong>تدوير العربية</strong> لظهور "كله تمام" وتشغيل الصوت والدعاء ورسالة السلامة وفحص الأنظمة.
+      </div>
+
+      <div class="status-banner" id="safety-banner" style="display:none; background:rgba(34,197,94,0.12);">
+        <strong>رسالة السلامة:</strong> اربط الحزام، افتح التكييف، وانطلق.
+      </div>
+
+      <div class="diag-grid">
+        <div class="diag-item">
+          <div class="small-note">البنزين</div>
+          <div class="diag-val" id="fuel-val">--%</div>
+        </div>
+        <div class="diag-item">
+          <div class="small-note">الزيت</div>
+          <div class="diag-val" id="oil-val">--</div>
+        </div>
+        <div class="diag-item">
+          <div class="small-note">البطارية</div>
+          <div class="diag-val" id="batt-val">--V</div>
+        </div>
+      </div>
+
+      <div class="verdict-box verdict-ok" id="diag-verdict" style="display:none;">
+        مفيش مشكلة.. انطلق
+      </div>
+    </section>
+
+    <!-- 2. عداد السرعة والدركسيون والرجوع والتنبيه -->
+    <section class="card">
+      <div class="card-title">
+        <span>القيادة والدركسيون والتنبيه</span>
+        <button type="button" class="btn-ghost" id="gps-btn">تفعيل GPS</button>
+      </div>
+
+      <div class="speed-box">
+        <div>
+          <div class="small-note">السرعة (كم/س)</div>
+          <div class="speed-num" id="speed-display">0</div>
+        </div>
+
+        <div style="text-align:center;">
+          <div class="small-note" style="margin-bottom:6px;">اتجاه الدركسيون</div>
+          <div class="wheel-arrows" id="steering-arrows">
+            <span id="arrow-left">⬅</span>
+            <span id="arrow-right">➡</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="reverse-badge" id="reverse-indicator">
+        ⬅ العربية راجعة للخلف الآن (Reverse) — انتبه للمرايا والكاميرا
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn-ghost" id="turn-left-btn">لف يسار</button>
+        <button type="button" class="btn-ghost" id="center-wheel-btn">إرجاع مستقيم</button>
+        <button type="button" class="btn-ghost" id="turn-right-btn">لف يمين</button>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn-ghost" id="reverse-toggle-btn">وضع الرجوع (Reverse): مغلق</button>
+        <button type="button" class="btn-ghost" id="cam-toggle-btn">الكاميرا/الحساس: غير متصل</button>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn-danger" id="test-hazard-btn">اختبار تنبيه هيتخبط</button>
+      </div>
+
+      <div class="proximity-alert" id="proximity-box">
+        حالة التنبيه: جاهز — عند الرجوع يظهر تنبيه الرجوع، وعند الاقتراب/احتمال الخبط يظهر تحذير الخبطة.
+      </div>
+    </section>
+
+    <!-- 3. Android Auto / Apple CarPlay / البلوتوث والميديا -->
+    <section class="card">
+      <div class="card-title">
+        <span>Android Auto / CarPlay والميديا</span>
+        <button type="button" class="btn-ghost" id="bt-toggle-btn">البلوتوث: مفصول</button>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn" id="mode-aa-btn">Android Auto</button>
+        <button type="button" class="btn-ghost" id="mode-cp-btn">Apple CarPlay</button>
+      </div>
+
+      <div class="status-banner" id="projection-status">
+        الوضع النشط: <strong>Android Auto</strong> — جاهز لعرض التطبيقات والاتصال بالموبايل.
+      </div>
+
+      <label class="small-note">اختر أغنية، قرآن، صوت، أو فيديو/فيلم من جهازك:</label>
+      <input type="file" id="media-input" accept="audio/*,video/*" />
+
+      <div class="media-stage" id="media-stage">
+        <div class="small-note">لم يتم اختيار ملف بعد. لو الفيديو له صورة سيظهر، ولو صوت فقط أو فيديو بدون صورة سيظهر الصوت فقط.</div>
+      </div>
+    </section>
+
+    <!-- 4. اللوكيشن وحسابات البنزين وصوت المكان -->
+    <section class="card">
+      <div class="card-title">
+        <span>اللوكيشن والبنزين وصوت المكان</span>
+      </div>
+
+      <button type="button" class="location-main-btn" id="location-btn">
+        <span>اللوكيشن</span>
+        <span id="picked-place-badge">فتح جوجل مابس</span>
+      </button>
+
+      <div id="after-map-confirm-box" style="display:none;">
+        <div class="small-note" style="margin-bottom:6px; color:var(--text-main);">
+          اخترت إيه من جوجل مابس؟ اكتب المكان عشان البرنامج يحسب لك البنزين والمدة والمرة:
+        </div>
+        <input type="text" id="map-chosen-place-input" placeholder="اكتب اسم المكان اللي اخترته في جوجل مابس..." />
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="btn" id="apply-map-place-btn">تأكيد المكان وحساب البنزين</button>
+        </div>
+      </div>
+
+      <div class="result-list" id="trip-result">
+        دوس على <strong>اللوكيشن</strong> لفتح جوجل مابس واختيار المكان، ولما ترجع للبرنامج هيطلع لك البنزين المستهلك والمتبقي والمدة وعدد مرات التفويل.
+      </div>
+
+      <button type="button" class="maps-reopen-btn" id="reopen-gmaps-btn">
+        فتح جوجل مابس تاني لمعرفة المكان
+      </button>
+
+      <div style="border-top:1px solid var(--border); padding-top:12px;">
+        <strong style="font-size:0.95rem;">صوت في مكان معين (قرآن / أغنية / صوت):</strong>
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="place-name-input" placeholder="اسم المكان من الإعدادات (مثال: البيت)" />
+          <input type="file" id="place-audio-input" accept="audio/*" />
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="btn-ghost" id="save-place-btn">حفظ المكان والصوت</button>
+        </div>
+        <div id="places-list"></div>
+      </div>
+    </section>
+
+    <!-- 5. الإضاءة الجانبية ومزامنة أضواء العربية -->
+    <section class="card" style="grid-column: 1 / -1;">
+      <div class="card-title">
+        <span>الإضاءة الجانبية وأضواء العربية</span>
+        <button type="button" class="btn" id="glow-power-btn">تشغيل الإضاءة الجانبية</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label class="small-note">وضع الألوان:</label>
+          <select id="glow-color-mode">
+            <option value="single">لون واحد محدد</option>
+            <option value="random">ألوان عشوائية / متعددة</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="small-note">اختيار اللون المحدد:</label>
+          <input type="color" id="glow-single-color" value="#22c55e" style="height:40px; padding:3px; cursor:pointer;" />
+        </div>
+
+        <div>
+          <label class="small-note">حركة الإضاءة:</label>
+          <select id="glow-anim-mode">
+            <option value="steady">ثابتة (قايدة باستمرار)</option>
+            <option value="slow">تضيء وتطفئ ببطء</option>
+            <option value="fast">تضيء وتطفئ بسرعة</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="car-sync-box">
+        <div class="car-light-preview">
+          <div>
+            <strong>أضواء العربية الداخلية والأبواب</strong>
+            <div class="small-note" id="car-light-status">مرتبطة تلقائياً بنفس لون وإعدادات الشاشة</div>
+          </div>
+          <div class="car-light-bar" id="car-light-bar"></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn-ghost" id="sync-car-lights-btn">مزامنة أضواء العربية مع الشاشة: مفعل</button>
+          <span class="small-note" id="car-light-hex">لون الأضواء الحالية: #22c55e</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = "luxury_car_os_v4";
+
+    const state = {
+      userName: "",
+      accent: "#22c55e",
+      duaEnabled: true,
+      projectionMode: "Android Auto",
+      engineOn: false,
+      reverseMode: false,
+      cameraConnected: false,
+      bluetoothConnected: false,
+      steeringAngle: 0,
+      speed: 0,
+      lastDestination: "",
+      weatherText: "25°C مشمس",
+      glowOn: false,
+      syncCarLights: true,
+      glowColorMode: "single",
+      glowColor: "#22c55e",
+      glowAnim: "steady",
+      places: []
+    };
+
+    function saveState() {
+      const serializable = {
+        userName: state.userName,
+        accent: state.accent,
+        duaEnabled: state.duaEnabled,
+        projectionMode: state.projectionMode,
+        lastDestination: state.lastDestination,
+        weatherText: state.weatherText,
+        syncCarLights: state.syncCarLights,
+        glowColorMode: state.glowColorMode,
+        glowColor: state.glowColor,
+        glowAnim: state.glowAnim,
+        places: state.places
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+    }
+
+    function applyAccent(hex) {
+      state.accent = hex;
+      document.documentElement.style.setProperty("--accent", hex);
+      document.documentElement.style.setProperty("--accent-soft", hex + "2b");
+      document.getElementById("glow-single-color").value = hex;
+      if (state.glowColorMode === "single") {
+        state.glowColor = hex;
+        updateSideGlow();
+      }
+    }
+
+    function playDua() {
+      if (!state.duaEnabled) return;
+      const text = "توكلت على الله ولا حول ولا قوة إلا بالله";
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ar-SA";
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function playChime(freq = 660, duration = 0.25) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    // الطقس
+    const weatherPill = document.getElementById("weather-pill");
+    document.getElementById("refresh-weather-btn").onclick = () => {
+      weatherPill.textContent = "الطقس: جاري التحديث...";
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            try {
+              const { latitude, longitude } = pos.coords;
+              const res = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+              );
+              const data = await res.json();
+              const temp = data?.current_weather?.temperature;
+              const code = data?.current_weather?.weathercode;
+              const desc = code === 0 ? "صافي" : code <= 3 ? "غائم جزئياً" : "متقلب";
+              if (typeof temp === "number") {
+                state.weatherText = `${Math.round(temp)}°C ${desc}`;
+                weatherPill.textContent = `الطقس: ${state.weatherText}`;
+                saveState();
+                return;
+              }
+            } catch (_) {}
+            weatherPill.textContent = `الطقس: ${state.weatherText}`;
+          },
+          () => {
+            weatherPill.textContent = `الطقس: ${state.weatherText}`;
+          }
+        );
+      } else {
+        weatherPill.textContent = `الطقس: ${state.weatherText}`;
+      }
+    };
+
+    // دائرة الألوان والألوان العشوائية
+    const wheelCanvas = document.getElementById("color-wheel");
+    const wheelCtx = wheelCanvas.getContext("2d");
+
+    function drawColorWheel() {
+      const r = wheelCanvas.width / 2;
+      for (let angle = 0; angle < 360; angle++) {
+        const start = (angle - 1) * Math.PI / 180;
+        const end = (angle + 1) * Math.PI / 180;
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(r, r);
+        wheelCtx.arc(r, r, r - 2, start, end);
+        wheelCtx.closePath();
+        wheelCtx.fillStyle = `hsl(${angle}, 90%, 52%)`;
+        wheelCtx.fill();
+      }
+      wheelCtx.beginPath();
+      wheelCtx.arc(r, r, r * 0.35, 0, Math.PI * 2);
+      wheelCtx.fillStyle = "#111827";
+      wheelCtx.fill();
+    }
+
+    function hslToHex(h, s, l) {
+      s /= 100; l /= 100;
+      const k = n => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      const toHex = x => Math.round(x * 255).toString(16).padStart(2, "0");
+      return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+    }
+
+    wheelCanvas.addEventListener("click", (e) => {
+      const rect = wheelCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left - wheelCanvas.width / 2;
+      const y = e.clientY - rect.top - wheelCanvas.height / 2;
+      const dist = Math.hypot(x, y);
+      if (dist >= wheelCanvas.width * 0.175 && dist <= wheelCanvas.width / 2) {
+        let deg = Math.atan2(y, x) * 180 / Math.PI;
+        if (deg < 0) deg += 360;
+        const hex = hslToHex(deg, 90, 52);
+        document.getElementById("wheel-hex-label").textContent = hex;
+        applyAccent(hex);
+      }
+    });
+
+    function generateRandomSwatches() {
+      const names = ["أخضر زمردي", "أزرق ملكي", "ذهبي دافئ", "بنفسجي فاخر", "قرمزي"];
+      const container = document.getElementById("random-swatches");
+      container.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const hue = Math.floor(Math.random() * 360);
+        const hex = hslToHex(hue, 85, 54);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch-btn";
+        btn.innerHTML = `<span class="dot" style="background:${hex}"></span><span>${names[i]} (${hex})</span>`;
+        btn.onclick = () => {
+          document.getElementById("wheel-hex-label").textContent = hex;
+          applyAccent(hex);
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    drawColorWheel();
+    generateRandomSwatches();
+
+    document.getElementById("regen-swatches-btn").onclick = generateRandomSwatches;
+
+    document.getElementById("save-onboarding-btn").onclick = () => {
+      const nameVal = document.getElementById("onboard-name").value.trim() || "قائد السيارة";
+      state.userName = nameVal;
+      updateUserUI();
+      saveState();
+      document.getElementById("onboarding-modal").classList.remove("show");
+    };
+
+    document.getElementById("reopen-theme-btn").onclick = () => {
+      document.getElementById("onboard-name").value = state.userName;
+      generateRandomSwatches();
+      document.getElementById("onboarding-modal").classList.add("show");
+    };
+
+    function updateUserUI() {
+      document.getElementById("user-pill").textContent = `المستخدم: ${state.userName || "---"}`;
+      document.getElementById("welcome-sub").textContent = state.userName
+        ? `أهلاً بك يا ${state.userName}`
+        : "جاهز للتشغيل";
+    }
+
+    const duaBtn = document.getElementById("toggle-dua-btn");
+    duaBtn.onclick = () => {
+      state.duaEnabled = !state.duaEnabled;
+      duaBtn.textContent = `دعاء الركوب: ${state.duaEnabled ? "مفعل" : "ملغي"}`;
+      saveState();
+    };
+
+    // التشغيل والفحص
+    document.getElementById("start-engine-btn").onclick = () => {
+      state.engineOn = true;
+      playChime(520, 0.25);
+      playDua();
+
+      document.getElementById("engine-status").innerHTML =
+        `<strong>كله تمام</strong> — تم تدوير العربية${state.userName ? " يا " + state.userName : ""}.`;
+      document.getElementById("safety-banner").style.display = "block";
+
+      const fuel = Math.floor(Math.random() * 65) + 30;
+      const oilOk = Math.random() > 0.12;
+      const batt = (12.4 + Math.random() * 1.8).toFixed(1);
+
+      document.getElementById("fuel-val").textContent = `${fuel}%`;
+      document.getElementById("oil-val").textContent = oilOk ? "سليم" : "يحتاج فحص";
+      document.getElementById("batt-val").textContent = `${batt}V`;
+
+      const verdict = document.getElementById("diag-verdict");
+      verdict.style.display = "block";
+      const allGood = fuel > 10 && oilOk && parseFloat(batt) >= 12.2;
+      if (allGood) {
+        verdict.className = "verdict-box verdict-ok";
+        verdict.textContent = "مفيش مشكلة.. انطلق";
+      } else {
+        verdict.className = "verdict-box verdict-bad";
+        verdict.textContent = "في مشكلة — راجع حالة العربية قبل الانطلاق";
+      }
+    };
+
+    // الدركسيون، الرجوع، والتنبيه
+    function renderSteering() {
+      const leftEl = document.getElementById("arrow-left");
+      const rightEl = document.getElementById("arrow-right");
+      const angle = state.steeringAngle;
+
+      if (angle < 0) {
+        leftEl.style.transform = `rotate(${angle}deg) scale(1.2)`;
+        leftEl.style.color = state.accent;
+        rightEl.style.transform = "rotate(0deg) scale(1)";
+        rightEl.style.color = "var(--text-muted)";
+      } else if (angle > 0) {
+        rightEl.style.transform = `rotate(${angle}deg) scale(1.2)`;
+        rightEl.style.color = state.accent;
+        leftEl.style.transform = "rotate(0deg) scale(1)";
+        leftEl.style.color = "var(--text-muted)";
+      } else {
+        leftEl.style.transform = "rotate(0deg) scale(1)";
+        rightEl.style.transform = "rotate(0deg) scale(1)";
+        leftEl.style.color = "var(--text-main)";
+        rightEl.style.color = "var(--text-main)";
+      }
+    }
+
+    document.getElementById("turn-left-btn").onclick = () => {
+      state.steeringAngle = Math.max(-45, state.steeringAngle - 15);
+      renderSteering();
+    };
+    document.getElementById("turn-right-btn").onclick = () => {
+      state.steeringAngle = Math.min(45, state.steeringAngle + 15);
+      renderSteering();
+    };
+    document.getElementById("center-wheel-btn").onclick = () => {
+      state.steeringAngle = 0;
+      renderSteering();
+    };
+
+    window.addEventListener("deviceorientation", (e) => {
+      if (typeof e.gamma === "number") {
+        state.steeringAngle = Math.max(-45, Math.min(45, Math.round(e.gamma)));
+        renderSteering();
+      }
+    });
+
+    document.getElementById("gps-btn").onclick = () => {
+      if (!("geolocation" in navigator)) return;
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          const kmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+          state.speed = kmh;
+          document.getElementById("speed-display").textContent = kmh;
+        },
+        () => {
+          document.getElementById("speed-display").textContent = "0";
+        },
+        { enableHighAccuracy: true }
+      );
+    };
+
+    const revBtn = document.getElementById("reverse-toggle-btn");
+    const revBadge = document.getElementById("reverse-indicator");
+    const camBtn = document.getElementById("cam-toggle-btn");
+    const proxBox = document.getElementById("proximity-box");
+
+    revBtn.onclick = () => {
+      state.reverseMode = !state.reverseMode;
+      revBtn.textContent = `وضع الرجوع (Reverse): ${state.reverseMode ? "شغال" : "مغلق"}`;
+      revBadge.classList.toggle("active", state.reverseMode);
+      proxBox.className = "proximity-alert";
+      proxBox.textContent = state.reverseMode
+        ? "تنبيه: العربية راجعة للخلف الآن."
+        : "حالة التنبيه: وضع الرجوع مغلق.";
+    };
+
+    camBtn.onclick = () => {
+      state.cameraConnected = !state.cameraConnected;
+      camBtn.textContent = `الكاميرا/الحساس: ${state.cameraConnected ? "متصل" : "غير متصل"}`;
+      proxBox.className = "proximity-alert";
+      proxBox.textContent = state.cameraConnected
+        ? "الكاميرا/الحساس متصل: جاهز لتنبيه الرجوع والاقتراب."
+        : "الكاميرا/الحساس غير متصل.";
+    };
+
+    document.getElementById("test-hazard-btn").onclick = () => {
+      proxBox.className = "proximity-alert danger";
+      proxBox.textContent = state.reverseMode
+        ? "تحذير! العربية راجعة وهتخبط — قف فوراً!"
+        : "تحذير! العربية هتقرب/هتخبط — خفف السرعة فوراً!";
+      playChime(240, 0.45);
+    };
+
+    // Android Auto و Apple CarPlay والبلوتوث والميديا
+    const aaBtn = document.getElementById("mode-aa-btn");
+    const cpBtn = document.getElementById("mode-cp-btn");
+    const projStatus = document.getElementById("projection-status");
+
+    function setProjectionMode(mode) {
+      state.projectionMode = mode;
+      if (mode === "Android Auto") {
+        aaBtn.className = "btn";
+        cpBtn.className = "btn-ghost";
+        projStatus.innerHTML = "الوضع النشط: <strong>Android Auto</strong> — جاهز لعرض التطبيقات والاتصال بالموبايل.";
+      } else {
+        cpBtn.className = "btn";
+        aaBtn.className = "btn-ghost";
+        projStatus.innerHTML = "الوضع النشط: <strong>Apple CarPlay</strong> — جاهز لعرض واجهة أبل والاتصال بالموبايل.";
+      }
+      saveState();
+    }
+
+    aaBtn.onclick = () => setProjectionMode("Android Auto");
+    cpBtn.onclick = () => setProjectionMode("Apple CarPlay");
+
+    const btBtn = document.getElementById("bt-toggle-btn");
+    btBtn.onclick = () => {
+      state.bluetoothConnected = !state.bluetoothConnected;
+      btBtn.textContent = `البلوتوث: ${state.bluetoothConnected ? "متصل" : "مفصول"}`;
+    };
+
+    document.getElementById("media-input").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const stage = document.getElementById("media-stage");
+      stage.innerHTML = "";
+
+      if (file.type.startsWith("video/")) {
+        const vid = document.createElement("video");
+        vid.src = url;
+        vid.controls = true;
+        vid.autoplay = true;
+        vid.onloadedmetadata = () => {
+          if (vid.videoWidth === 0) {
+            stage.innerHTML = `<div class="audio-only-badge">هذا الملف صوت فقط (بدون صورة): ${file.name}</div>`;
+            const aud = document.createElement("audio");
+            aud.src = url;
+            aud.controls = true;
+            aud.autoplay = true;
+            stage.appendChild(aud);
+          }
+        };
+        stage.appendChild(vid);
+      } else {
+        stage.innerHTML = `<div class="audio-only-badge">تشغيل صوتي: ${file.name}</div>`;
+        const aud = document.createElement("audio");
+        aud.src = url;
+        aud.controls = true;
+        aud.autoplay = true;
+        stage.appendChild(aud);
+      }
+    });
+
+    // اللوكيشن
+    const locationBtn = document.getElementById("location-btn");
+    const pickedPlaceBadge = document.getElementById("picked-place-badge");
+    const afterMapBox = document.getElementById("after-map-confirm-box");
+    const mapChosenInput = document.getElementById("map-chosen-place-input");
+    const reopenGmapsBtn = document.getElementById("reopen-gmaps-btn");
+
+    function openGoogleMaps(queryText = "") {
+      const url = queryText
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`
+        : `https://www.google.com/maps`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function estimateDistanceByPlace(placeText) {
+      const clean = placeText.trim().toLowerCase();
+      const known = {
+        "البيت": 12,
+        "المنزل": 12,
+        "المدرسة": 8,
+        "الجامعة": 18,
+        "المطار": 28,
+        "الساحل": 140,
+        "المول": 10,
+        "النادي": 7
+      };
+      for (const key in known) {
+        if (clean.includes(key)) return known[key];
+      }
+      let hash = 0;
+      for (let i = 0; i < clean.length; i++) hash += clean.charCodeAt(i);
+      return (hash % 35) + 10;
+    }
+
+    function calculateFuelAndTrip(placeName) {
+      const dist = estimateDistanceByPlace(placeName);
+      const tankLiters = 50;
+      const currentFuelLiters = 35;
+      const consumptionPer100 = 8;
+
+      const estMinutes = Math.max(5, Math.round((dist / 75) * 60));
+      const hours = Math.floor(estMinutes / 60);
+      const mins = estMinutes % 60;
+      const usedFuel = (dist * consumptionPer100) / 100;
+      const remFuel = currentFuelLiters - usedFuel;
+      const refuelTimes = remFuel >= 0 ? 0 : Math.ceil(Math.abs(remFuel) / tankLiters);
+
+      state.lastDestination = placeName;
+      pickedPlaceBadge.textContent = placeName;
+      saveState();
+
+      document.getElementById("trip-result").innerHTML = `
+        <div><strong>المكان المختار من جوجل مابس:</strong> ${placeName}</div>
+        <div><strong>المدة التقريبية:</strong> ${hours > 0 ? hours + " ساعة و " : ""}${mins} دقيقة</div>
+        <div><strong>البنزين المستهلك:</strong> ${usedFuel.toFixed(1)} لتر</div>
+        <div><strong>المتبقي في التانك:</strong> ${remFuel >= 0 ? remFuel.toFixed(1) + " لتر" : "هيحتاج تفويل (نقص " + Math.abs(remFuel).toFixed(1) + " لتر)"}</div>
+        <div><strong>عدد مرات التفويل:</strong> ${refuelTimes}</div>
+      `;
+    }
+
+    locationBtn.onclick = () => {
+      openGoogleMaps(state.lastDestination || "");
+      afterMapBox.style.display = "block";
+      mapChosenInput.value = state.lastDestination || "";
+      mapChosenInput.focus();
+    };
+
+    document.getElementById("apply-map-place-btn").onclick = () => {
+      const chosen = mapChosenInput.value.trim();
+      if (!chosen) return;
+      calculateFuelAndTrip(chosen);
+      afterMapBox.style.display = "none";
+    };
+
+    mapChosenInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        document.getElementById("apply-map-place-btn").click();
+      }
+    });
+
+    reopenGmapsBtn.onclick = () => {
+      openGoogleMaps(state.lastDestination || "");
+    };
+
+    // صوت في مكان معين من الإعدادات
+    let pendingPlaceAudio = null;
+    document.getElementById("place-audio-input").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingPlaceAudio = { data: reader.result, label: file.name };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderPlaces() {
+      const list = document.getElementById("places-list");
+      list.innerHTML = "";
+      state.places.forEach((p, idx) => {
+        const item = document.createElement("div");
+        item.className = "place-item";
+        item.innerHTML = `
+          <div>
+            <strong>${p.name}</strong>
+            <div class="small-note">الصوت: ${p.label || "صوت مخصص"}</div>
+          </div>
+          <div class="row" style="flex:0 0 auto;">
+            <button type="button" class="btn" style="padding:6px 10px; font-size:0.8rem;" onclick="triggerPlaceAudio(${idx})">تشغيل هنا</button>
+            <button type="button" class="btn-danger" style="padding:6px 10px; font-size:0.8rem;" onclick="deletePlace(${idx})">حذف</button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    window.triggerPlaceAudio = (idx) => {
+      const p = state.places[idx];
+      if (!p || !p.audioData) return;
+      const audio = new Audio(p.audioData);
+      audio.play();
+    };
+
+    window.deletePlace = (idx) => {
+      state.places.splice(idx, 1);
+      saveState();
+      renderPlaces();
+    };
+
+    document.getElementById("save-place-btn").onclick = () => {
+      const name = document.getElementById("place-name-input").value.trim();
+      if (!name || !pendingPlaceAudio) {
+        alert("اكتب اسم المكان واختر ملف صوتي (قرآن أو أغنية أو صوت) أولاً.");
+        return;
+      }
+      state.places.push({
+        id: Date.now(),
+        name,
+        label: pendingPlaceAudio.label,
+        audioData: pendingPlaceAudio.data
+      });
+      document.getElementById("place-name-input").value = "";
+      document.getElementById("place-audio-input").value = "";
+      pendingPlaceAudio = null;
+      saveState();
+      renderPlaces();
+    };
+
+    // الإضاءة الجانبية ومزامنة أضواء العربية
+    let randomGlowTimer = null;
+    const carLightBar = document.getElementById("car-light-bar");
+    const carLightHex = document.getElementById("car-light-hex");
+    const carLightStatus = document.getElementById("car-light-status");
+    const syncCarBtn = document.getElementById("sync-car-lights-btn");
+
+    function updateCarLightsMirror(color) {
+      if (!state.syncCarLights) {
+        carLightBar.style.opacity = "0.25";
+        carLightStatus.textContent = "مزامنة أضواء العربية متوقفة حالياً";
+        return;
+      }
+      carLightBar.style.opacity = state.glowOn ? "1" : "0.65";
+      carLightBar.style.background = color;
+      carLightBar.style.boxShadow = `0 0 16px ${color}`;
+      carLightHex.textContent = `لون الأضواء الحالية: ${color}`;
+      carLightStatus.textContent = `مطابقة للشاشة (${state.glowAnim === "steady" ? "ثابت" : state.glowAnim === "slow" ? "بطيء" : "سريع"})`;
+    }
+
+    function applyGlowBarStyle(color) {
+      const left = document.getElementById("side-glow-left");
+      const right = document.getElementById("side-glow-right");
+      const grad = `linear-gradient(180deg, ${color}, transparent 50%, ${color})`;
+      left.style.background = grad;
+      right.style.background = grad;
+      left.style.boxShadow = `0 0 22px ${color}`;
+      right.style.boxShadow = `0 0 22px ${color}`;
+      updateCarLightsMirror(color);
+    }
+
+    function updateSideGlow() {
+      document.body.classList.remove("glow-active", "glow-slow", "glow-fast");
+      if (randomGlowTimer) {
+        clearInterval(randomGlowTimer);
+        randomGlowTimer = null;
+      }
+
+      const glowBtn = document.getElementById("glow-power-btn");
+      if (!state.glowOn) {
+        glowBtn.textContent = "تشغيل الإضاءة الجانبية";
+        updateCarLightsMirror(state.glowColor);
+        return;
+      }
+
+      glowBtn.textContent = "إغلاق الإضاءة الجانبية";
+      document.body.classList.add("glow-active");
+      if (state.glowAnim === "slow") document.body.classList.add("glow-slow");
+      if (state.glowAnim === "fast") document.body.classList.add("glow-fast");
+
+      if (state.glowColorMode === "random") {
+        const pickRandom = () => applyGlowBarStyle(hslToHex(Math.floor(Math.random() * 360), 92, 56));
+        pickRandom();
+        randomGlowTimer = setInterval(pickRandom, state.glowAnim === "fast" ? 700 : 2400);
+      } else {
+        applyGlowBarStyle(state.glowColor);
+      }
+    }
+
+    syncCarBtn.onclick = () => {
+      state.syncCarLights = !state.syncCarLights;
+      syncCarBtn.textContent = `مزامنة أضواء العربية مع الشاشة: ${state.syncCarLights ? "مفعل" : "مغلق"}`;
+      saveState();
+      updateCarLightsMirror(state.glowColor);
+    };
+
+    document.getElementById("glow-power-btn").onclick = () => {
+      state.glowOn = !state.glowOn;
+      updateSideGlow();
+    };
+
+    document.getElementById("glow-color-mode").onchange = (e) => {
+      state.glowColorMode = e.target.value;
+      saveState();
+      updateSideGlow();
+    };
+
+    document.getElementById("glow-single-color").oninput = (e) => {
+      state.glowColor = e.target.value;
+      state.glowColorMode = "single";
+      document.getElementById("glow-color-mode").value = "single";
+      saveState();
+      updateSideGlow();
+    };
+
+    document.getElementById("glow-anim-mode").onchange = (e) => {
+      state.glowAnim = e.target.value;
+      saveState();
+      updateSideGlow();
+    };
+
+    (function init() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          Object.assign(state, parsed);
+        } catch (_) {}
+      }
+
+      if (!state.userName) {
+        document.getElementById("onboarding-modal").classList.add("show");
+      } else {
+        updateUserUI();
+      }
+
+      weatherPill.textContent = `الطقس: ${state.weatherText}`;
+      setProjectionMode(state.projectionMode || "Android Auto");
+      applyAccent(state.accent || "#22c55e");
+      duaBtn.textContent = `دعاء الركوب: ${state.duaEnabled ? "مفعل" : "ملغي"}`;
+      syncCarBtn.textContent = `مزامنة أضواء العربية مع الشاشة: ${state.syncCarLights ? "مفعل" : "مغلق"}`;
+      document.getElementById("glow-color-mode").value = state.glowColorMode;
+      document.getElementById("glow-single-color").value = state.glowColor;
+      document.getElementById("glow-anim-mode").value = state.glowAnim;
+      updateCarLightsMirror(state.glowColor);
+      if (state.lastDestination) {
+        calculateFuelAndTrip(state.lastDestination);
+      }
+      renderPlaces();
+      renderSteering();
+    })();
+  </script>
+</body>
+</html>
